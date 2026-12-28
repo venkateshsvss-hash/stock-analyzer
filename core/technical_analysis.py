@@ -174,20 +174,23 @@ class TechnicalAnalyzer:
             score -= 10
             signals.append({"name": "Golden/Death Cross", "signal": "Bearish", "desc": "50 SMA is below 200 SMA (Death Cross state - macro downtrend)."})
 
-        # 2. RSI Momentum (Max +25 / -25)
+        # 2. RSI Momentum (Max +15 / -15; avoid catching falling knives below 200 SMA)
         rsi = latest["rsi"]
+        in_macro_uptrend = close > latest["sma_200"]
         if rsi < 30:
-            score += 20
-            signals.append({"name": "RSI (14)", "signal": "Strong Bullish (Oversold)", "desc": f"RSI is {rsi:.1f} (below 30), signaling oversold conditions and high potential for a mean-reversion rally."})
+            if in_macro_uptrend:
+                score += 15
+                signals.append({"name": "RSI (14)", "signal": "Bullish Dip (Oversold in Uptrend)", "desc": f"RSI is {rsi:.1f} (< 30) while still above 200 SMA, signaling a mean-reversion dip opportunity."})
+            else:
+                signals.append({"name": "RSI (14)", "signal": "Neutral/Caution (Oversold in Downtrend)", "desc": f"RSI is {rsi:.1f} (< 30) while below 200 SMA — wait for reversal confirmation rather than buying a falling trend."})
         elif 30 <= rsi < 45:
             score -= 5
             signals.append({"name": "RSI (14)", "signal": "Weak Bearish", "desc": f"RSI is {rsi:.1f}, indicating sluggish buying momentum."})
         elif 45 <= rsi <= 65:
-            score += 10
+            score += 8
             signals.append({"name": "RSI (14)", "signal": "Bullish", "desc": f"RSI is healthy at {rsi:.1f}, reflecting steady upward price action."})
         elif 65 < rsi <= 75:
-            score += 5
-            signals.append({"name": "RSI (14)", "signal": "Cautious Bullish", "desc": f"RSI is {rsi:.1f}, indicating strong momentum but approaching overbought territory."})
+            signals.append({"name": "RSI (14)", "signal": "Strong Momentum / Near Overbought", "desc": f"RSI is {rsi:.1f}, showing strong momentum but approaching overbought territory."})
         else: # > 75
             score -= 15
             signals.append({"name": "RSI (14)", "signal": "Bearish (Overbought)", "desc": f"RSI is extreme at {rsi:.1f} (above 75), warning of elevated short-term pullback risk."})
@@ -210,11 +213,14 @@ class TechnicalAnalyzer:
             score -= 5
             signals.append({"name": "MACD", "signal": "Neutral/Weak Bearish", "desc": "MACD histogram is flat or consolidating."})
 
-        # 4. Bollinger Bands & Volatility (Max +15 / -15)
+        # 4. Bollinger Bands & Volatility (Max +10 / -10)
         bb_pct = latest["bb_pct"]
         if bb_pct <= 0.05:
-            score += 10
-            signals.append({"name": "Bollinger Bands", "signal": "Bullish Reversal", "desc": "Price is testing lower Bollinger Band, suggesting strong support level."})
+            if in_macro_uptrend:
+                score += 10
+                signals.append({"name": "Bollinger Bands", "signal": "Bullish Reversal", "desc": "Price is testing lower Bollinger Band in a macro uptrend, suggesting support bounce potential."})
+            else:
+                signals.append({"name": "Bollinger Bands", "signal": "Caution (Lower Band Test)", "desc": "Price is hugging the lower Bollinger Band below 200 SMA; wait for stabilization."})
         elif bb_pct >= 0.95:
             score -= 10
             signals.append({"name": "Bollinger Bands", "signal": "Overextended", "desc": "Price is hugging the upper Bollinger Band, indicating stretched valuation."})

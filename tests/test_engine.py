@@ -222,5 +222,114 @@ class TestStockAnalyzerEngine(unittest.TestCase):
         self.assertIn("9:00 AM", jp_timing["trading_hours"])
         self.assertIn("status", jp_timing)
 
+    def test_bearish_trend_and_bad_news_gates_and_positive_projection(self):
+        # 1. Bearish trend veto must cap BUY to HOLD even when fundamentals + news score > 28
+        rec_bear_tech = InvestmentRecommendationEngine(
+            technical_result={"score": -25.0, "label": "Bearish", "signals": [], "details": {"support": 200.0, "atr": 4.0, "sma_200": 240.0}},
+            fundamental_result={"score": 100.0, "safety_rate": 90.0, "safe_count": 10, "total_metrics": 11, "strengths": [], "risks": []},
+            sentiment_result={"score": 20.0, "recent_good_count": 1, "recent_bad_count": 0, "recent_news_score": 20.0, "good_news": [], "bad_news": []},
+            info=self.mock_info,
+            dividend_data=self.mock_dividends,
+        ).generate_recommendation()
+        self.assertEqual(rec_bear_tech["recommendation"], "HOLD")
+        self.assertIn("bearish", rec_bear_tech["guardrail_note"].lower())
+
+        # 2. Recent bad news must downgrade BUY to HOLD and separate good vs bad headlines
+        bad_sent = SentimentAnalyzer([
+            {"title": "Company faces fraud probe and lawsuit warning after profit drop", "publisher": "Reuters"},
+            {"title": "Analysts downgrade stock on weak demand and guidance cut", "publisher": "CNBC"},
+        ]).analyze()
+        self.assertEqual(bad_sent["recent_bad_count"], 2)
+        self.assertEqual(bad_sent["recent_good_count"], 0)
+        self.assertEqual(len(bad_sent["bad_news"]), 2)
+
+        rec_bad_news = InvestmentRecommendationEngine(
+            technical_result={"score": 45.0, "label": "Bullish", "signals": [], "details": {"support": 210.0, "atr": 4.0}},
+            fundamental_result={"score": 90.0, "safety_rate": 85.0, "safe_count": 9, "total_metrics": 11, "strengths": [], "risks": []},
+            sentiment_result=bad_sent,
+            info=self.mock_info,
+            dividend_data=self.mock_dividends,
+        ).generate_recommendation()
+        self.assertEqual(rec_bad_news["recommendation"], "HOLD")
+        self.assertIn("negative news", rec_bad_news["guardrail_note"].lower())
+
+        # 3. Positive-condition projection includes drivers & upside > current price
+        good_sent = SentimentAnalyzer([
+            {"title": "Company reports record revenue and profit surge with guidance raise", "publisher": "Bloomberg"},
+            {"title": "Major order win boosts expansion outlook", "publisher": "Reuters"},
+        ]).analyze()
+        rec_pos = InvestmentRecommendationEngine(
+            technical_result={"score": 35.0, "label": "Bullish", "signals": [], "details": {"support": 210.0, "resistance": 235.0, "atr": 4.0, "sma_200": 205.0}},
+            fundamental_result={"score": 65.0, "safety_rate": 85.0, "safe_count": 9, "total_metrics": 11, "strengths": [], "risks": []},
+            sentiment_result=good_sent,
+            info=self.mock_info,
+            dividend_data=self.mock_dividends,
+        ).generate_recommendation()
+        self.assertIn(rec_pos["recommendation"], ["BUY", "STRONG BUY"])
+        self.assertTrue(rec_pos["positive_projected_price"] >= rec_pos["target_price"])
+        self.assertTrue(len(rec_pos["positive_projection_drivers"]) >= 3)
+
+    def test_moderate_fundamentals_score_neutral(self):
+        moderate_info = {
+            "trailingPE": 30.0, "forwardPE": 26.0, "pegRatio": 1.4, "priceToBook": 5.0,
+            "profitMargins": 0.08, "operatingMargins": 0.10, "returnOnEquity": 0.11,
+            "debtToEquity": 1.1, "currentRatio": 1.15, "revenueGrowth": 0.05, "earningsGrowth": 0.06,
+        }
+        res = FundamentalAnalyzer(moderate_info, {}).analyze()
+        self.assertEqual(res["score"], 0.0)
+
+    def test_sentiment_negation_contraction(self):
+        res = SentimentAnalyzer([
+            {"title": "10 dividend stocks that haven't missed a payout in 10 years", "publisher": "Livemint"}
+        ]).analyze()
+        self.assertTrue(res["score"] > 0)
+        self.assertEqual(res["recent_good_count"], 1)
+        self.assertEqual(res["recent_bad_count"], 0)
+
+    def test_nse_typo_resolution(self):
+        from core.data_fetcher import resolve_canonical_symbol
+        self.assertEqual(resolve_canonical_symbol("MANAPURAM.NS"), "MANAPPURAM.NS")
+        self.assertEqual(resolve_canonical_symbol("MANAPURAM.BO"), "MANAPPURAM.BO")
+        self.assertEqual(resolve_canonical_symbol("MANAPURAM"), "MANAPPURAM.NS")
+        self.assertEqual(resolve_canonical_symbol("MANAPPURAM.NS"), "MANAPPURAM.NS")
+        self.assertEqual(resolve_canonical_symbol("SILVERBEES.NS"), "SILVERBEES.NS")
+        self.assertEqual(resolve_canonical_symbol("NEWCO.NS"), "NEWCO.NS")
+
+    def test_banking_pb_benchmarks(self):
+        # Safe banking P/B (<= 2.2x) -> +15 points & SAFE (< 2.2x (Bank))
+        bank_safe = FundamentalAnalyzer({
+            "symbol": "HDFCBANK.NS", "sector": "Financial Services", "industry": "Banks - Regional",
+            "longName": "HDFC Bank Limited", "priceToBook": 2.15
+        }, {}).analyze()
+        self.assertTrue(bank_safe["is_banking"])
+        pb_item = bank_safe["detailed_benchmarks"][0]["items"][0]
+        self.assertEqual(pb_item["status"], "SAFE")
+        self.assertEqual(pb_item["benchmark"], "< 2.2x (Bank)")
+        self.assertEqual(bank_safe["category_scores"]["Valuation"], 15.0)
+
+        # Moderate banking P/B (2.2x - 3.5x) -> MODERATE (0 pts)
+        bank_mod = FundamentalAnalyzer({
+            "symbol": "ICICIBANK.NS", "sector": "Financial Services", "industry": "Banks - Regional",
+            "longName": "ICICI Bank Limited", "priceToBook": 3.03
+        }, {}).analyze()
+        self.assertEqual(bank_mod["detailed_benchmarks"][0]["items"][0]["status"], "MODERATE")
+        self.assertEqual(bank_mod["category_scores"]["Valuation"], 0.0)
+
+        # Expensive banking P/B (> 3.5x) -> RISK (-12 pts)
+        bank_risk = FundamentalAnalyzer({
+            "symbol": "HIGHBANK.NS", "sector": "Financial Services", "industry": "Banks - Regional",
+            "longName": "High Valuation Bank", "priceToBook": 4.2
+        }, {}).analyze()
+        self.assertEqual(bank_risk["detailed_benchmarks"][0]["items"][0]["status"], "RISK")
+        self.assertEqual(bank_risk["category_scores"]["Valuation"], -12.0)
+
+        # Non-bank at 3.03x stays SAFE (< 3.5x)
+        non_bank = FundamentalAnalyzer({
+            "symbol": "AAPL", "sector": "Technology", "industry": "Consumer Electronics",
+            "longName": "Apple Inc.", "priceToBook": 3.03
+        }, {}).analyze()
+        self.assertFalse(non_bank["is_banking"])
+        self.assertEqual(non_bank["detailed_benchmarks"][0]["items"][0]["status"], "SAFE")
+
 if __name__ == "__main__":
     unittest.main()

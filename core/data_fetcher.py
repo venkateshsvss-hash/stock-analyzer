@@ -11,6 +11,7 @@ import datetime
 from datetime import time
 from zoneinfo import ZoneInfo
 import logging
+import difflib
 import pandas as pd
 import numpy as np
 
@@ -387,6 +388,16 @@ class StockDataFetcher:
         if not trailing_pe and trail_eps and float(trail_eps) > 0 and current_price > 0:
             trailing_pe = round(current_price / float(trail_eps), 2)
 
+        book_val = raw_info.get("bookValue")
+        price_to_book = raw_info.get("priceToBook")
+        try:
+            if book_val is not None and float(book_val) > 0 and current_price > 0:
+                price_to_book = round(current_price / float(book_val), 2)
+            elif price_to_book is not None:
+                price_to_book = round(float(price_to_book), 2)
+        except (TypeError, ValueError):
+            pass
+
         raw_exchange = raw_info.get("exchange") or chart_q.get("exchangeName") or "N/A"
         if self.ticker_symbol.endswith(".NS") or raw_exchange == "NSI":
             clean_exchange = "NSE"
@@ -422,7 +433,8 @@ class StockDataFetcher:
             "trailingEps": trail_eps,
             "forwardEps": fwd_eps,
             "pegRatio": raw_info.get("pegRatio"),
-            "priceToBook": raw_info.get("priceToBook"),
+            "bookValue": round(float(book_val), 2) if book_val is not None else None,
+            "priceToBook": price_to_book,
             "enterpriseToEbitda": raw_info.get("enterpriseToEbitda"),
             "profitMargins": raw_info.get("profitMargins"),
             "operatingMargins": raw_info.get("operatingMargins"),
@@ -1454,8 +1466,15 @@ def match_nse_stock(query: str) -> Optional[Tuple[str, str]]:
     if q in NSE_STOCKS:
         return f"{q}.{preferred_exch}", NSE_STOCKS[q]
 
-    # If the input was an explicit ticker (no spaces) with an explicit suffix (e.g. SILVERBEES.NS),
-    # and it was not found as a known alias, do NOT fuzzy-match it into an unrelated stock!
+    # 1b. Strict alpha typo recovery for direct tickers (e.g. MANAPURAM.NS -> MANAPPURAM.NS)
+    if len(q) >= 6 and q.isalpha():
+        close_syms = difflib.get_close_matches(q, NSE_STOCKS.keys(), n=1, cutoff=0.88)
+        if close_syms:
+            best_sym = close_syms[0]
+            return f"{best_sym}.{preferred_exch}", NSE_STOCKS[best_sym]
+
+    # If the input was an explicit ticker (no spaces) with an explicit suffix (e.g. NEWCO.NS),
+    # and it was not found as a known alias or close symbol typo, do NOT fuzzy-match to unrelated names!
     if has_explicit_suffix and " " not in query.strip():
         return None
 
@@ -1487,6 +1506,14 @@ def match_nse_stock(query: str) -> Optional[Tuple[str, str]]:
         matches.sort(key=lambda x: x[2])
         sym, name, _ = matches[0]
         return f"{sym}.{preferred_exch}", name
+
+    # 4. Close company-name / ticker typo match for searches without exact substring (e.g. MANAPURAM, INFOSIS)
+    lookup_q = base_q or norm_q
+    if len(lookup_q) >= 6:
+        close_names = difflib.get_close_matches(lookup_q, NSE_NORMALIZED_INDEX.keys(), n=1, cutoff=0.82)
+        if close_names:
+            sym, name = NSE_NORMALIZED_INDEX[close_names[0]]
+            return f"{sym}.{preferred_exch}", name
 
     return None
 

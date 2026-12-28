@@ -37,6 +37,8 @@ class ReportGenerator:
         rec = self.rec.get("recommendation", "HOLD")
         target = self.rec.get("target_price", 0.0)
         upside = self.rec.get("upside_percent", 0.0)
+        proj_price = self.rec.get("positive_projected_price", target)
+        proj_upside = self.rec.get("positive_upside_percent", upside)
         stop_loss = self.rec.get("suggested_stop_loss", 0.0)
         risk = self.rec.get("risk_level", "Medium")
         score = self.rec.get("composite_score", 0.0)
@@ -53,9 +55,9 @@ class ReportGenerator:
 
 ## 1. Executive Summary & Recommendation
 
-| Rating | Composite Score | Target Price ({curr}) | Upside / Downside | Stop-Loss | Risk Level |
+| Rating | Composite Score | Target Price ({curr}) | Positive-Condition 12M Projection ({curr}) | Stop-Loss | Risk Level |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| **{rec}** | **{score:+.1f} / 100** | **{curr_sym}{target:,.2f}** | **{upside:+.1f}%** | **{curr_sym}{stop_loss:,.2f}** | **{risk}** |
+| **{rec}** | **{score:+.1f} / 100** | **{curr_sym}{target:,.2f} ({upside:+.1f}%)** | **{curr_sym}{proj_price:,.2f} ({proj_upside:+.1f}%)** | **{curr_sym}{stop_loss:,.2f}** | **{risk}** |
 
 > **Analyst Consensus:** {self.rec.get('action_desc', '')}  
 > **Confidence Level:** {self.rec.get('confidence', 'Moderate')}  
@@ -97,12 +99,17 @@ class ReportGenerator:
         else:
             md += "- **Dividend Status:** Non-Dividend Paying Stock. Earnings are reinvested for capital growth and operations.\n"
 
+        pe_snap = f"{float(self.info['trailingPE']):.1f}x" if self.info.get("trailingPE") else "N/A"
+        pb_snap = f"{float(self.info['priceToBook']):.2f}x" if self.info.get("priceToBook") else "N/A"
+        bv_snap = f"{curr_sym}{float(self.info['bookValue']):,.2f}" if self.info.get("bookValue") else "N/A"
+
         md += f"""
 ---
 
 ## 4. Fundamental Health & Institutional Safe Limit Benchmarks
 
 > **Safety Rate:** {self.fund.get('safety_rate', 0)}% of metrics are within safe limits ({self.fund.get('safe_count', 0)} Safe, {self.fund.get('moderate_count', 0)} Moderate, {self.fund.get('risk_count', 0)} Risk).
+> **Valuation Snapshot:** Trailing P/E `{pe_snap}` | Price-to-Book (P/B) `{pb_snap}` | Book Value `{bv_snap}`
 
 """
         for cat in self.fund.get("detailed_benchmarks", []):
@@ -131,11 +138,22 @@ class ReportGenerator:
             md += f"- **{sig['name']}** ({sig['signal']}): {sig['desc']}\n"
 
         md += f"""
+### Positive-Condition Future Price Drivers ({curr_sym}{proj_price:,.2f} Projected):
+"""
+        drivers = self.rec.get("positive_projection_drivers", [])
+        if drivers:
+            for d in drivers:
+                md += f"- **{d.get('condition')} (+{d.get('impact_pct', 0):.1f}%)**: {d.get('detail')}\n"
+        else:
+            md += "- Limited positive conditions identified; projection stays near baseline support.\n"
+
+        md += f"""
 ---
 
-## 6. News & Media Sentiment
+## 6. News & Media Sentiment (Good vs Bad Recent News)
 
-- **Overall Sentiment:** {self.sent.get('label', 'Neutral')} ({self.sent.get('score', 0):+.1f} / 100)
+- **Overall Sentiment:** {self.sent.get('label', 'Neutral')} ({self.sent.get('score', 0):+.1f} / 100) — **{self.sent.get('news_verdict', 'Neutral')}**
+- **Recent Good vs Bad News:** {self.sent.get('recent_good_count', 0)} Good | {self.sent.get('recent_bad_count', 0)} Bad (within 15 days)
 - **News Breakdown:** {self.sent.get('bullish_pct', 0)}% Bullish | {self.sent.get('neutral_pct', 0)}% Neutral | {self.sent.get('bearish_pct', 0)}% Bearish
 
 ### Recent Articles:

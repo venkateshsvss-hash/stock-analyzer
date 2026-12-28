@@ -327,13 +327,19 @@
                         <p id="rec-desc" class="text-xs md:text-sm text-slate-600 mt-2.5 max-w-2xl leading-relaxed">
                             High conviction accumulation. Fundamentals, technical momentum, and sentiment are all firmly aligned.
                         </p>
+                        <div id="rec-guardrail-note" class="hidden mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-300"></div>
                     </div>
 
-                    <div class="flex gap-4 sm:gap-6 self-stretch lg:self-auto justify-between lg:justify-end border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-200 items-center">
+                    <div class="flex flex-wrap gap-4 sm:gap-5 self-stretch lg:self-auto justify-between lg:justify-end border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-200 items-center">
                         <div class="text-left lg:text-right">
                             <div class="text-[11px] font-bold uppercase text-slate-400">Target Price</div>
                             <div class="text-xl font-extrabold text-slate-900" id="rec-target">$238.50</div>
-                            <div class="text-xs font-bold text-emerald-600" id="rec-upside">+18.0% Expected</div>
+                            <div class="text-xs font-bold text-emerald-600" id="rec-upside">+18.0% Base</div>
+                        </div>
+                        <div class="text-left lg:text-right">
+                            <div class="text-[11px] font-bold uppercase text-emerald-600">Positive Projection (12M)</div>
+                            <div class="text-xl font-extrabold text-emerald-700" id="rec-projected-price">$255.00</div>
+                            <div class="text-xs font-bold text-emerald-600" id="rec-projected-upside">+26.0% If Positive</div>
                         </div>
                         <div class="text-left lg:text-right">
                             <div class="text-[11px] font-bold uppercase text-slate-400">Suggested Stop-Loss</div>
@@ -354,7 +360,7 @@
                 <h3 class="font-bold text-xs uppercase tracking-wider text-slate-500 mb-2.5 flex items-center gap-2">
                     <i class="fa-solid fa-bolt text-amber-500"></i> Live Market, Valuation & Dividend Indicators
                 </h3>
-                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                     <div class="glass-card p-3">
                         <div class="text-[11px] text-slate-500 font-medium">Real-Time Price</div>
                         <div class="text-lg font-bold text-slate-900 mt-1" id="kpi-price">$202.06</div>
@@ -371,11 +377,16 @@
                         <div class="text-[11px] font-semibold text-slate-500" id="kpi-fwd-status">Next 12M Guidance</div>
                     </div>
                     <div class="glass-card p-3">
+                        <div class="text-[11px] text-slate-500 font-medium">Price / Book (P/B)</div>
+                        <div class="text-lg font-bold text-slate-900 mt-1" id="kpi-pb">N/A</div>
+                        <div class="text-[11px] font-semibold text-slate-500" id="kpi-pb-status">Book Valuation</div>
+                    </div>
+                    <div class="glass-card p-3">
                         <div class="text-[11px] text-slate-500 font-medium">Dividend Yield</div>
                         <div class="text-lg font-bold text-slate-900 mt-1" id="kpi-div-yield">0.05%</div>
                         <div class="text-[11px] font-semibold text-slate-500" id="kpi-div-rate">$0.04 / yr (Payout: 1.5%)</div>
                     </div>
-                    <div class="glass-card p-3 col-span-2 sm:col-span-1">
+                    <div class="glass-card p-3">
                         <div class="text-[11px] text-slate-500 font-medium">Market Cap</div>
                         <div class="text-lg font-bold text-slate-900 mt-1" id="kpi-mcap">$3.12T</div>
                         <div class="text-[11px] font-semibold text-slate-500" id="kpi-52w">-3.8% from 52W High</div>
@@ -927,6 +938,17 @@
                                 </div>
                             </div>
                         </div>
+
+                        <!-- Positive-Condition Future Price Drivers -->
+                        <div id="positive-projection-panel" class="mt-4 pt-4 border-t border-slate-200 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h5 class="font-bold text-sm text-slate-900">📈 Positive-Condition Future Price Projection Drivers</h5>
+                                <span id="positive-drivers-summary" class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">12M Bullish Scenario</span>
+                            </div>
+                            <div id="positive-drivers-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
                     </div>
 
                     <!-- TAB 2: DIVIDEND HISTORY -->
@@ -1110,6 +1132,26 @@
                                 <span id="sent-old-pill" class="px-2.5 py-0.5 rounded-full font-bold text-xs bg-slate-200 text-slate-700 border border-slate-300">0 Historical (> 15 Days)</span>
                             </div>
                             <span class="text-[11px] text-slate-500 font-medium">🛡️ Live Buy/Sell signals prioritize fresh news (≤ 7 days); old news (&gt; 15 days) decayed for safety</span>
+                        </div>
+
+                        <!-- Recent Good vs Bad News Split (Used for Recommendation) -->
+                        <div id="news-good-bad-section" class="space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h5 class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                                    <span>⚖️</span> Recent Good vs Bad News Impact
+                                </h5>
+                                <span id="news-verdict-pill" class="px-2.5 py-0.5 rounded-full font-bold text-xs bg-slate-100 text-slate-700 border border-slate-200">Neutral / Limited Recent News</span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="glass-card p-3.5 border-l-4 border-l-emerald-500 space-y-2">
+                                    <div class="text-xs font-extrabold text-emerald-700" id="good-news-heading">🟢 Recent Good News (0)</div>
+                                    <div id="good-news-list" class="space-y-2 text-xs"></div>
+                                </div>
+                                <div class="glass-card p-3.5 border-l-4 border-l-rose-500 space-y-2">
+                                    <div class="text-xs font-extrabold text-rose-700" id="bad-news-heading">🔴 Recent Bad News (0)</div>
+                                    <div id="bad-news-list" class="space-y-2 text-xs"></div>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Latest Articles List -->
@@ -1570,6 +1612,9 @@
                 dayLow: 662.05,
                 pe: 18.5,
                 fwdPe: 16.2,
+                pb: 2.17,
+                bookValue: 394.84,
+                isBanking: true,
                 mcap: 29500000000,
                 mcapStr: "₹2,950 Cr",
                 pctFrom52wHigh: -3.0,
@@ -2323,6 +2368,9 @@
                 dayLow: 398.50,
                 pe: 11.2,
                 fwdPe: 9.8,
+                pb: 1.51,
+                bookValue: 727.56,
+                isBanking: true,
                 mcap: 1485000000000,
                 mcapStr: "₹1.48 Lakh Cr",
                 pctFrom52wHigh: -12.4,
@@ -2528,6 +2576,9 @@
                 dayLow: 965.00,
                 pe: 11.2,
                 fwdPe: 9.8,
+                pb: 1.51,
+                bookValue: 727.56,
+                isBanking: true,
                 mcap: 8650000000000,
                 mcapStr: "₹8.65 Lakh Cr",
                 pctFrom52wHigh: -4.2,
@@ -2576,6 +2627,9 @@
                 dayLow: 698.00,
                 pe: 18.5,
                 fwdPe: 16.2,
+                pb: 2.17,
+                bookValue: 394.84,
+                isBanking: true,
                 mcap: 11200000000000,
                 mcapStr: "₹11.20 Lakh Cr",
                 pctFrom52wHigh: -6.8,
@@ -3270,14 +3324,23 @@
         // Calculate weighted score dynamically based on sliders
         function calculateWeightedScore(data) {
             if (data.fromPython && data.score !== undefined && data.targetPrice !== undefined) {
+                const baseTarget = Number(data.targetPrice || data.price || 0);
+                const projPrice = Number(data.projectedPrice !== undefined ? data.projectedPrice : Math.round(baseTarget * 1.12 * 100) / 100);
+                const projUpside = data.projectedUpside !== undefined
+                    ? Number(data.projectedUpside)
+                    : (data.price > 0 ? Math.round(((projPrice - data.price) / data.price * 100) * 10) / 10 : 0);
                 return {
                     score: data.score,
                     recommendation: data.recommendation,
-                    color: data.color || (data.score >= 15 ? "#10B981" : (data.score > -15 ? "#F59E0B" : "#EF4444")),
+                    color: data.color || (data.score >= 28 ? "#10B981" : (data.score > -15 ? "#F59E0B" : "#EF4444")),
                     desc: data.desc || "Recommendation generated by investment engine.",
-                    targetPrice: data.targetPrice,
+                    guardrailNote: data.guardrailNote || "",
+                    targetPrice: baseTarget,
                     stopLoss: data.stopLoss,
-                    upside: data.upside !== undefined ? data.upside : Math.round(((data.targetPrice - data.price) / data.price * 100) * 10) / 10
+                    upside: data.upside !== undefined ? data.upside : Math.round(((baseTarget - data.price) / data.price * 100) * 10) / 10,
+                    projectedPrice: projPrice,
+                    projectedUpside: projUpside,
+                    positiveDrivers: Array.isArray(data.positiveDrivers) ? data.positiveDrivers : []
                 };
             }
 
@@ -3286,48 +3349,70 @@
             const wSent = (parseInt(document.getElementById("weight-sent").value) || 20) / 100;
             const totalW = wFund + wTech + wSent || 1.0;
 
-            const fundScore = data.fundScore !== undefined ? data.fundScore : (data.pe < 25 ? 25 : -15);
-            const techScore = data.techScore !== undefined ? data.techScore : (data.goldenCross ? 20 : -10);
-            const sentScore = data.sentScore !== undefined ? data.sentScore : 10;
+            const fundScore = data.fundScore !== undefined ? data.fundScore : (data.pe > 0 && data.pe < 25 ? 25 : -10);
+            const techScore = data.techScore !== undefined ? data.techScore : (data.goldenCross ? 15 : -15);
+            const sentScore = data.sentScore !== undefined ? data.sentScore : 0;
 
             const composite = ((wFund * fundScore) + (wTech * techScore) + (wSent * sentScore)) / totalW;
             const rounded = Math.round(composite * 10) / 10;
 
             let rec = "HOLD";
             let color = "#F59E0B";
-            let desc = "Balanced risk-reward. Maintain current positions; await clearer directional breakout or valuation repricing.";
+            let desc = "Balanced or mixed signals. Maintain existing positions and wait for clearer trend or news alignment.";
+            let guardrailNote = "";
 
-            if (rounded >= 50) {
+            if (rounded >= 55) {
                 rec = "STRONG BUY";
                 color = "#10B981";
                 desc = "High conviction accumulation. Fundamentals, technical momentum, and sentiment are all firmly aligned.";
-            } else if (rounded >= 15) {
+            } else if (rounded >= 28) {
                 rec = "BUY";
                 color = "#34D399";
-                desc = "Favorable risk-reward profile. Bullish catalysts outweigh current market risks.";
+                desc = "Favorable risk-reward profile. Bullish fundamentals, trend, and recent news outweigh market risks.";
             } else if (rounded > -15) {
                 rec = "HOLD";
                 color = "#F59E0B";
-                desc = "Balanced risk-reward. Maintain current positions; await clearer directional breakout or valuation repricing.";
-            } else if (rounded > -50) {
+                desc = "Balanced or mixed signals. Maintain existing positions and wait for clearer trend or news alignment.";
+            } else if (rounded > -45) {
                 rec = "SELL";
                 color = "#F87171";
-                desc = "Defensive posture recommended. Rising technical weakness or fundamental valuation headwinds.";
+                desc = "Defensive posture recommended. Rising technical weakness, bad news flow, or valuation headwinds.";
             } else {
                 rec = "STRONG SELL";
                 color = "#EF4444";
                 desc = "Significant downside risk. Severe fundamental deterioration and bearish momentum.";
             }
 
-            // Target Price & Stop-Loss calculated dynamically using exact Python formula
+            if ((rec === "BUY" || rec === "STRONG BUY") && techScore < -15) {
+                rec = "HOLD";
+                color = "#F59E0B";
+                guardrailNote = `Signal capped at HOLD because technical trend is bearish (${techScore.toFixed(1)}).`;
+                desc = guardrailNote;
+            } else if ((rec === "BUY" || rec === "STRONG BUY") && sentScore <= -20) {
+                rec = "HOLD";
+                color = "#F59E0B";
+                guardrailNote = `Downgraded to HOLD due to negative recent news sentiment (${sentScore.toFixed(1)}).`;
+                desc = guardrailNote;
+            }
+
+            // Target Price & Positive-Condition Projection (offline fallback)
             let modelTarget;
             if (data.targetMean && data.targetMean > 0) {
                 const scoreFactor = 1.0 + (rounded / 300.0);
                 modelTarget = (data.targetMean * 0.6) + (data.price * scoreFactor * 0.4);
             } else {
-                modelTarget = data.price * (1.0 + (rounded / 200.0));
+                modelTarget = data.price * (1.0 + (rounded / 220.0));
             }
             modelTarget = Math.round(Math.max(data.price * 0.4, modelTarget) * 100) / 100;
+
+            const offlineDrivers = [];
+            if (fundScore >= 20) offlineDrivers.push({ condition: "Fundamental Quality", impact_pct: Math.round(Math.min(10, fundScore * 0.09) * 10) / 10, detail: "Solid offline profitability & valuation metrics." });
+            if (techScore >= 15) offlineDrivers.push({ condition: "Bullish Technical Momentum", impact_pct: Math.round(Math.min(10, techScore * 0.09) * 10) / 10, detail: "Positive moving average trend alignment." });
+            if (sentScore > 5) offlineDrivers.push({ condition: "Positive News Sentiment", impact_pct: Math.round(Math.min(7, sentScore * 0.07) * 10) / 10, detail: "Favorable headline sentiment." });
+            const rawPosUp = offlineDrivers.reduce((acc, d) => acc + d.impact_pct, 0);
+            const posUp = offlineDrivers.length > 0 ? Math.min(45, Math.max(3, Math.round(rawPosUp * 10) / 10)) : 2.0;
+            const projPrice = Math.max(modelTarget, Math.round(data.price * (1 + posUp / 100) * 100) / 100);
+            const projUpside = data.price > 0 ? Math.round(((projPrice - data.price) / data.price * 100) * 10) / 10 : 0;
 
             let suggestedStop;
             if (rec.includes("BUY")) {
@@ -3338,16 +3423,20 @@
                 suggestedStop = Math.round(data.price * 0.95 * 100) / 100;
             }
 
-            const upside = Math.round(((modelTarget - data.price) / data.price * 100) * 10) / 10;
+            const upside = data.price > 0 ? Math.round(((modelTarget - data.price) / data.price * 100) * 10) / 10 : 0;
 
             return {
                 score: rounded,
                 recommendation: rec,
                 color: color,
                 desc: desc,
+                guardrailNote: guardrailNote,
                 targetPrice: modelTarget,
                 stopLoss: suggestedStop,
-                upside: upside
+                upside: upside,
+                projectedPrice: projPrice,
+                projectedUpside: projUpside,
+                positiveDrivers: offlineDrivers
             };
         }
 
@@ -3453,6 +3542,11 @@
                     targetPrice: liveData.targetPrice,
                     stopLoss: liveData.stopLoss,
                     upside: liveData.upside,
+                    projectedPrice: liveData.projectedPrice,
+                    projectedUpside: liveData.projectedUpside,
+                    projectionHorizon: liveData.projectionHorizon,
+                    positiveDrivers: Array.isArray(liveData.positiveDrivers) ? liveData.positiveDrivers : (data.positiveDrivers || []),
+                    guardrailNote: liveData.guardrailNote || "",
                     desc: liveData.desc,
                     color: liveData.color,
                     risk: liveData.risk,
@@ -3478,6 +3572,11 @@
                     payoutRatio: (liveData.payoutRatio !== undefined && liveData.payoutRatio !== null) ? Number(liveData.payoutRatio) : (data.payoutRatio || 0),
                     exDividendDate: liveData.exDividendDate || data.exDividendDate || "N/A",
                     divFrequency: liveData.divFrequency || data.divFrequency || "Annual",
+                    pe: (liveData.pe !== undefined && liveData.pe > 0) ? liveData.pe : data.pe,
+                    fwdPe: (liveData.fwdPe !== undefined && liveData.fwdPe > 0) ? liveData.fwdPe : data.fwdPe,
+                    pb: (liveData.pb !== undefined && liveData.pb > 0) ? Number(liveData.pb) : (data.pb || 0),
+                    bookValue: (liveData.bookValue !== undefined && liveData.bookValue > 0) ? Number(liveData.bookValue) : (data.bookValue || 0),
+                    isBanking: liveData.isBanking !== undefined ? Boolean(liveData.isBanking) : Boolean(data.isBanking),
                     fundSafetyRate: liveData.fundSafetyRate !== undefined ? liveData.fundSafetyRate : data.fundSafetyRate,
                     fundSafeCount: liveData.fundSafeCount !== undefined ? liveData.fundSafeCount : data.fundSafeCount,
                     fundModerateCount: liveData.fundModerateCount !== undefined ? liveData.fundModerateCount : data.fundModerateCount,
@@ -3495,6 +3594,11 @@
                     sentFreshCount: liveData.sentFreshCount !== undefined ? liveData.sentFreshCount : data.sentFreshCount,
                     sentModerateCount: liveData.sentModerateCount !== undefined ? liveData.sentModerateCount : data.sentModerateCount,
                     sentOldCount: liveData.sentOldCount !== undefined ? liveData.sentOldCount : data.sentOldCount,
+                    sentRecentGoodCount: liveData.sentRecentGoodCount !== undefined ? liveData.sentRecentGoodCount : (data.sentRecentGoodCount || 0),
+                    sentRecentBadCount: liveData.sentRecentBadCount !== undefined ? liveData.sentRecentBadCount : (data.sentRecentBadCount || 0),
+                    newsVerdict: liveData.newsVerdict || data.newsVerdict || "",
+                    goodNews: Array.isArray(liveData.goodNews) ? liveData.goodNews : (data.goodNews || []),
+                    badNews: Array.isArray(liveData.badNews) ? liveData.badNews : (data.badNews || []),
                     sentTotalArticles: liveData.sentTotalArticles !== undefined ? liveData.sentTotalArticles : data.sentTotalArticles,
                     recentPayouts: (liveData.recentPayouts && liveData.recentPayouts.length > 0) ? liveData.recentPayouts : (data.recentPayouts || []),
                 };
@@ -3655,16 +3759,34 @@
             document.getElementById("rec-badge").textContent = weighted.recommendation || "HOLD";
             document.getElementById("rec-badge").style.backgroundColor = weighted.color || "#F59E0B";
             document.getElementById("rec-desc").textContent = weighted.desc || "";
+            const guardrailEl = document.getElementById("rec-guardrail-note");
+            if (guardrailEl) {
+                if (weighted.guardrailNote) {
+                    guardrailEl.textContent = `🛡️ ${weighted.guardrailNote}`;
+                    guardrailEl.classList.remove("hidden");
+                } else {
+                    guardrailEl.classList.add("hidden");
+                }
+            }
             const wScore = Number(weighted.score || 0);
             const wTarget = Number(weighted.targetPrice || data.price || 0);
             const wStop = Number(weighted.stopLoss || data.price * 0.95 || 0);
             const wUpside = Number(weighted.upside || 0);
+            const wProjPrice = Number(weighted.projectedPrice || wTarget || data.price || 0);
+            const wProjUpside = Number(weighted.projectedUpside !== undefined ? weighted.projectedUpside : wUpside);
             document.getElementById("rec-score").textContent = `${wScore >= 0 ? '+' : ''}${wScore.toFixed(1)}`;
             document.getElementById("rec-score").style.color = weighted.color || "#F59E0B";
-            document.getElementById("rec-target").textContent = `${data.currSym}${wTarget.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
-            document.getElementById("rec-upside").textContent = `${wUpside >= 0 ? '+' : ''}${wUpside.toFixed(1)}% Expected`;
+            document.getElementById("rec-target").textContent = `${data.currSym}${wTarget.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            document.getElementById("rec-upside").textContent = `${wUpside >= 0 ? '+' : ''}${wUpside.toFixed(1)}% Base`;
             document.getElementById("rec-upside").className = `text-xs font-bold ${wUpside >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
-            document.getElementById("rec-stop").textContent = `${data.currSym}${wStop.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+            const projPriceEl = document.getElementById("rec-projected-price");
+            const projUpsideEl = document.getElementById("rec-projected-upside");
+            if (projPriceEl) projPriceEl.textContent = `${data.currSym}${wProjPrice.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            if (projUpsideEl) {
+                projUpsideEl.textContent = `${wProjUpside >= 0 ? '+' : ''}${wProjUpside.toFixed(1)}% If Positive`;
+                projUpsideEl.className = `text-xs font-bold ${wProjUpside >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+            }
+            document.getElementById("rec-stop").textContent = `${data.currSym}${wStop.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
             document.getElementById("rec-risk").textContent = `Risk Level: ${data.risk || "Medium"}`;
 
             // Strip 1: Market & Valuation KPIs
@@ -3679,6 +3801,26 @@
             document.getElementById("kpi-trailing-pe").textContent = `${safePe.toFixed(1)}x`;
             document.getElementById("kpi-pe-status").textContent = safePe < 25 ? "🟢 Safe (< 25x)" : (safePe <= 38 ? "🟡 Moderate (25-38x)" : "🔴 Elevated (> 38x)");
             document.getElementById("kpi-forward-pe").textContent = `${safeFwdPe.toFixed(1)}x`;
+            const safeBook = Number(data.bookValue || 0);
+            const livePb = (safeBook > 0 && safePrice > 0) ? (safePrice / safeBook) : Number(data.pb || 0);
+            const isBankStock = Boolean(data.isBanking) || /bank/i.test(`${data.industry || ''} ${data.name || ''} ${data.symbol || ''}`);
+            const kpiPbEl = document.getElementById("kpi-pb");
+            const kpiPbStatusEl = document.getElementById("kpi-pb-status");
+            if (kpiPbEl) kpiPbEl.textContent = livePb > 0 ? `${livePb.toFixed(2)}x` : "N/A";
+            if (kpiPbStatusEl) {
+                if (livePb > 0) {
+                    if (isBankStock) {
+                        kpiPbStatusEl.textContent = livePb <= 2.2 ? "🟢 Bank Safe (< 2.2x)" : (livePb <= 3.5 ? "🟡 Bank Fair (2.2-3.5x)" : "🔴 Bank High (> 3.5x)");
+                        kpiPbStatusEl.className = `text-[11px] font-semibold ${livePb <= 2.2 ? 'text-emerald-600' : (livePb <= 3.5 ? 'text-amber-600' : 'text-rose-600')}`;
+                    } else {
+                        kpiPbStatusEl.textContent = livePb <= 3.5 ? "🟢 Safe (< 3.5x)" : (livePb <= 10.0 ? "🟡 Moderate (3.5-10x)" : "🔴 Elevated (> 10x)");
+                        kpiPbStatusEl.className = `text-[11px] font-semibold ${livePb <= 3.5 ? 'text-emerald-600' : (livePb <= 10.0 ? 'text-amber-600' : 'text-rose-600')}`;
+                    }
+                } else {
+                    kpiPbStatusEl.textContent = "Book Valuation";
+                    kpiPbStatusEl.className = "text-[11px] font-semibold text-slate-500";
+                }
+            }
             document.getElementById("kpi-div-yield").textContent = `${Number(data.divYield || 0).toFixed(2)}%`;
             document.getElementById("kpi-div-rate").textContent = data.hasDividends ? `${data.currSym}${Number(data.divRate || 0).toFixed(2)} / yr (Payout: ${Number(data.payoutRatio || 0).toFixed(1)}%)` : "Non-Dividend Payer";
             document.getElementById("kpi-mcap").textContent = data.mcapStr || "N/A";
@@ -3752,8 +3894,8 @@
 
                 if (!detailText) detailText = titleText;
 
-                const isRed = /🔴|Risk|Elevated|Overvalued|High Debt|Weak|Loss|Headwind|Bearish|Below/i.test(badgeText) || /Risk/i.test(r.pillar || '');
-                const isAmber = /🟡|Neutral|Wait|Moderate|Caution|Balanced|Mixed/i.test(badgeText);
+                const isRed = /🔴|Risk|Elevated|Overvalued|High Debt|Weak|Loss|Headwind|Bearish|Below|Bad News/i.test(badgeText) || /Risk/i.test(r.pillar || '');
+                const isAmber = /🟡|Neutral|Wait|Moderate|Caution|Balanced|Mixed|Guardrail/i.test(badgeText);
                 const isGreen = !isRed && !isAmber;
                 const borderCls = isGreen ? "border-l-[#10B981]" : (isAmber ? "border-l-[#F59E0B]" : "border-l-[#EF4444]");
                 const badgeBg = isGreen ? "bg-emerald-50 text-emerald-800 border-emerald-200" : (isAmber ? "bg-amber-50 text-amber-800 border-amber-200" : "bg-rose-50 text-rose-800 border-rose-200");
@@ -3811,27 +3953,49 @@
                 bizSummaryEl.textContent = `${data.name} (${data.symbol}) operates within the ${data.sector} sector and ${data.industry} industry on ${data.exchange}. Capitalized at ${data.mcapStr}, current trading valuation sits at a trailing P/E of ${data.pe.toFixed(1)}x with forward guidance of ${data.fwdPe.toFixed(1)}x.`;
             }
 
-            // Target Price Scenarios Table
+            // Target Price Scenarios Table & Positive-Condition Projection Drivers
             const scenTbody = document.getElementById("target-scenarios-tbody");
-            const bullTarget = (weighted.targetPrice * 1.15).toFixed(2);
-            const bearTarget = (weighted.stopLoss * 0.95).toFixed(2);
+            const projTarget = Number(weighted.projectedPrice || (weighted.targetPrice * 1.15));
+            const projRetPct = data.price > 0 ? (((projTarget - data.price) / data.price) * 100).toFixed(1) : "0.0";
             scenTbody.innerHTML = `
-                <tr class="hover:bg-slate-50 border-b">
-                    <td class="p-2 font-bold text-emerald-700">Bull Case</td>
-                    <td class="p-2 font-semibold">${data.currSym}${parseFloat(bullTarget).toLocaleString()}</td>
-                    <td class="p-2 font-bold text-emerald-600">+${(((bullTarget - data.price) / data.price) * 100).toFixed(1)}%</td>
+                <tr class="hover:bg-slate-50 border-b bg-emerald-50/30">
+                    <td class="p-2 font-bold text-emerald-700">Positive Projection (12M)</td>
+                    <td class="p-2 font-semibold">${data.currSym}${projTarget.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td class="p-2 font-bold text-emerald-600">${Number(projRetPct) >= 0 ? '+' : ''}${projRetPct}%</td>
                 </tr>
                 <tr class="hover:bg-slate-50 border-b bg-blue-50/30">
-                    <td class="p-2 font-bold text-blue-700">Base Model</td>
-                    <td class="p-2 font-semibold">${data.currSym}${weighted.targetPrice.toLocaleString()}</td>
+                    <td class="p-2 font-bold text-blue-700">Base Model Target</td>
+                    <td class="p-2 font-semibold">${data.currSym}${weighted.targetPrice.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
                     <td class="p-2 font-bold text-blue-600">${weighted.upside >= 0 ? '+' : ''}${weighted.upside.toFixed(1)}%</td>
                 </tr>
                 <tr class="hover:bg-slate-50 border-b">
                     <td class="p-2 font-bold text-rose-700">Bear Stop</td>
-                    <td class="p-2 font-semibold">${data.currSym}${weighted.stopLoss.toLocaleString()}</td>
+                    <td class="p-2 font-semibold">${data.currSym}${weighted.stopLoss.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
                     <td class="p-2 font-bold text-rose-600">${(((weighted.stopLoss - data.price) / data.price) * 100).toFixed(1)}%</td>
                 </tr>
             `;
+
+            const driversListEl = document.getElementById("positive-drivers-list");
+            const driversSumEl = document.getElementById("positive-drivers-summary");
+            const posDrivers = Array.isArray(weighted.positiveDrivers) ? weighted.positiveDrivers : [];
+            if (driversSumEl) {
+                driversSumEl.textContent = `${data.currSym}${projTarget.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} (${Number(projRetPct) >= 0 ? '+' : ''}${projRetPct}% Projected)`;
+            }
+            if (driversListEl) {
+                if (posDrivers.length > 0) {
+                    driversListEl.innerHTML = posDrivers.map(d => `
+                        <div class="p-3 bg-emerald-50/60 border border-emerald-200 rounded-lg text-xs space-y-1">
+                            <div class="flex justify-between items-center gap-2">
+                                <span class="font-bold text-emerald-900">${safeStr(d.condition)}</span>
+                                <span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">+${Number(d.impact_pct || 0).toFixed(1)}%</span>
+                            </div>
+                            <p class="text-[11px] text-slate-600 leading-snug">${safeStr(d.detail)}</p>
+                        </div>
+                    `).join('');
+                } else {
+                    driversListEl.innerHTML = `<div class="col-span-full p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-500">Limited positive growth, technical, or news catalysts right now; future projection remains near baseline.</div>`;
+                }
+            }
 
             // Tab 2: Dividend Profile & Historical Payout Analysis
             const divStatusBadge = document.getElementById("div-status-badge");
@@ -4007,17 +4171,23 @@
                 // Check if catList is empty OR all categories have empty items
                 const hasRealItems = catList && catList.length > 0 && catList.some(c => c.items && c.items.length > 0);
                 if (!hasRealItems) {
-                    // Build fallback from live pe/fwdPe/etc. data fields
+                    // Build fallback from live pe/fwdPe/pb/etc. data fields
                     const pe = data.pe || 0;
                     const fwdPe = data.fwdPe || 0;
+                    const safeBk = Number(data.bookValue || 0);
+                    const pbVal = (safeBk > 0 && data.price > 0) ? (data.price / safeBk) : Number(data.pb || 0);
+                    const isBankFallback = Boolean(data.isBanking) || /bank/i.test(`${data.industry || ''} ${data.name || ''} ${data.symbol || ''}`);
                     const peSafe = pe > 0 && pe <= 25 ? "SAFE" : (pe > 25 && pe <= 38 ? "MODERATE" : "RISK");
                     const fwdSafe = fwdPe > 0 && fwdPe <= 22 ? "SAFE" : (fwdPe > 22 && fwdPe <= 32 ? "MODERATE" : "RISK");
+                    const pbLimit = isBankFallback ? "< 2.2x (Bank)" : "< 3.5x";
+                    const pbSafe = pbVal > 0 ? (isBankFallback ? (pbVal <= 2.2 ? "SAFE" : (pbVal <= 3.5 ? "MODERATE" : "RISK")) : (pbVal <= 3.5 ? "SAFE" : (pbVal <= 10.0 ? "MODERATE" : "RISK"))) : "MODERATE";
                     catList = [
                         {
                             category: "Valuation Multiples",
                             items: pe > 0 ? [
                                 { metric: "Trailing P/E", value: `${pe.toFixed(1)}x`, safeLimit: "< 25.0x", status: peSafe, verdict: `Trailing P/E of ${pe.toFixed(1)}x evaluated against institutional safe ceiling of 25x.` },
-                                ...(fwdPe > 0 ? [{ metric: "Forward P/E", value: `${fwdPe.toFixed(1)}x`, safeLimit: "< 22.0x", status: fwdSafe, verdict: `Forward P/E of ${fwdPe.toFixed(1)}x based on next 12M consensus earnings guidance.` }] : [])
+                                ...(fwdPe > 0 ? [{ metric: "Forward P/E", value: `${fwdPe.toFixed(1)}x`, safeLimit: "< 22.0x", status: fwdSafe, verdict: `Forward P/E of ${fwdPe.toFixed(1)}x based on next 12M consensus earnings guidance.` }] : []),
+                                ...(pbVal > 0 ? [{ metric: "Price-to-Book (P/B)", value: `${pbVal.toFixed(2)}x`, safeLimit: pbLimit, status: pbSafe, verdict: `${isBankFallback ? 'Banking ' : ''}P/B of ${pbVal.toFixed(2)}x evaluated against ${pbLimit} benchmark.` }] : [])
                             ] : [{ metric: "Valuation Data", value: "Live Fetch Needed", safeLimit: "< 25.0x", status: "MODERATE", verdict: "Detailed valuation metrics will appear after Python engine fetches real-time data from exchange." }]
                         },
                         {
@@ -4167,6 +4337,39 @@
                 if (freshPill) freshPill.textContent = `${fCnt} Fresh (≤ 7 Days)`;
                 if (modPill) modPill.textContent = `${mCnt} Prior (8–15 Days)`;
                 if (oldPill) oldPill.textContent = `${oCnt} Historical (> 15 Days)`;
+
+                const escapeHtml = (str) => String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+                const recentPool = articleItems.filter(a => !(a.is_old || (a.days_ago !== undefined && a.days_ago > 15)));
+                const usePool = recentPool.length > 0 ? recentPool : articleItems;
+                const goodNews = (Array.isArray(data.goodNews) && data.goodNews.length > 0)
+                    ? data.goodNews
+                    : usePool.filter(a => (a.sentiment_label === "Bullish") || (a.sentiment_score >= 0.2));
+                const badNews = (Array.isArray(data.badNews) && data.badNews.length > 0)
+                    ? data.badNews
+                    : usePool.filter(a => (a.sentiment_label === "Bearish") || (a.sentiment_score <= -0.2));
+
+                const verdictPill = document.getElementById("news-verdict-pill");
+                const goodHeading = document.getElementById("good-news-heading");
+                const badHeading = document.getElementById("bad-news-heading");
+                const goodListEl = document.getElementById("good-news-list");
+                const badListEl = document.getElementById("bad-news-list");
+                if (verdictPill) {
+                    const verdict = data.newsVerdict || (goodNews.length > badNews.length ? "Net Positive Recent News" : (badNews.length > goodNews.length ? "Net Negative Recent News" : "Mixed / Neutral Recent News"));
+                    verdictPill.textContent = verdict;
+                    verdictPill.className = `px-2.5 py-0.5 rounded-full font-bold text-xs border ${goodNews.length > badNews.length ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (badNews.length > goodNews.length ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-amber-50 text-amber-800 border-amber-200')}`;
+                }
+                if (goodHeading) goodHeading.textContent = `🟢 Recent Good News (${goodNews.length})`;
+                if (badHeading) badHeading.textContent = `🔴 Recent Bad News (${badNews.length})`;
+                if (goodListEl) {
+                    goodListEl.innerHTML = goodNews.length > 0
+                        ? goodNews.slice(0, 4).map(gn => `<div class="p-2 bg-emerald-50/50 rounded border border-emerald-100"><a href="${escapeHtml(gn.link || '#')}" target="_blank" class="font-semibold text-slate-900 hover:text-emerald-700">${escapeHtml(gn.title)}</a><div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(gn.publisher || 'Media')} &bull; ${escapeHtml(gn.date || 'Recent')} (Score: +${Number(gn.sentiment_score || 0).toFixed(2)})</div></div>`).join('')
+                        : `<div class="text-slate-400 italic">No distinctly bullish headlines in recent news.</div>`;
+                }
+                if (badListEl) {
+                    badListEl.innerHTML = badNews.length > 0
+                        ? badNews.slice(0, 4).map(bn => `<div class="p-2 bg-rose-50/50 rounded border border-rose-100"><a href="${escapeHtml(bn.link || '#')}" target="_blank" class="font-semibold text-slate-900 hover:text-rose-700">${escapeHtml(bn.title)}</a><div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(bn.publisher || 'Media')} &bull; ${escapeHtml(bn.date || 'Recent')} (Score: ${Number(bn.sentiment_score || 0).toFixed(2)})</div></div>`).join('')
+                        : `<div class="text-slate-400 italic">No distinctly bearish headlines in recent news.</div>`;
+                }
 
                 articlesListEl.innerHTML = articleItems.map(art => {
                     const label = art.sentiment_label || (art.sentiment_score >= 0.2 ? "Bullish" : (art.sentiment_score <= -0.2 ? "Bearish" : "Neutral"));
@@ -4898,8 +5101,10 @@
             const data = getOrCreateStock(currentSymbol);
             const rPrice = Number(data.price || 0);
             const rTarget = Number(data.targetPrice || rPrice);
+            const rProj = Number(data.projectedPrice || rTarget);
             const rStop = Number(data.stopLoss || rPrice * 0.95);
             const rExpPct = rPrice > 0 ? (((rTarget - rPrice) / rPrice) * 100).toFixed(1) : "0.0";
+            const rProjPct = rPrice > 0 ? (((rProj - rPrice) / rPrice) * 100).toFixed(1) : "0.0";
             const reportContent = `# Equity Research & Valuation Report: ${data.name} (${data.symbol})
 Generated on: ${new Date().toLocaleString()}
 
@@ -4907,13 +5112,19 @@ Generated on: ${new Date().toLocaleString()}
 - **Action Rating**: **${data.recommendation || 'HOLD'}** (Score: ${Number(data.score || 0).toFixed(1)}/100)
 - **Current Price**: ${data.currSym}${rPrice.toLocaleString()}
 - **Model Target Price**: ${data.currSym}${rTarget.toLocaleString()} (Expected Return: ${rExpPct}%)
+- **Positive-Condition 12M Projected Price**: ${data.currSym}${rProj.toLocaleString()} (+${rProjPct}%)
 - **Suggested Stop-Loss**: ${data.currSym}${rStop.toLocaleString()}
+- **Recent News Verdict**: ${data.newsVerdict || 'Neutral'} (${data.sentRecentGoodCount || 0} Good vs ${data.sentRecentBadCount || 0} Bad)
 
 ## Key Investment Rationales
 ${(data.reasons || []).map(r => typeof r === 'string' ? `- ${r}` : `- **${r.title || 'Key Catalyst'}**: ${typeof r.detail === 'object' ? (r.detail.detail || JSON.stringify(r.detail)) : (r.detail || r.title || '')}`).join('\n')}
 
+## Positive-Condition Projection Drivers
+${(data.positiveDrivers || []).map(d => `- **${d.condition} (+${Number(d.impact_pct || 0).toFixed(1)}%)**: ${d.detail}`).join('\n') || '- Baseline projection.'}
+
 ## Technical & Fundamental Metrics
 - **Trailing P/E**: ${Number(data.pe || 0).toFixed(1)}x
+- **Price / Book (P/B)**: ${Number(data.bookValue > 0 && rPrice > 0 ? rPrice / data.bookValue : (data.pb || 0)).toFixed(2)}x${data.bookValue > 0 ? ` (Book Value: ${data.currSym}${Number(data.bookValue).toFixed(2)})` : ''}
 - **Dividend Yield**: ${Number(data.divYield || 0).toFixed(2)}% (${data.currSym}${Number(data.divRate || 0).toFixed(2)}/share)
 - **14-Day RSI**: ${Number(data.rsi ?? 50).toFixed(1)}
 - **50-Day SMA**: ${data.currSym}${Number(data.sma50 || rPrice)}

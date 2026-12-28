@@ -367,39 +367,49 @@ def render_live_metrics_strip(ticker_input: str, period: str, fund_weight: float
     score = rec_result["composite_score"]
     target_price = rec_result["target_price"]
     upside = rec_result["upside_percent"]
+    proj_price = rec_result.get("positive_projected_price", target_price)
+    proj_upside = rec_result.get("positive_upside_percent", upside)
+    guardrail_note = rec_result.get("guardrail_note", "")
     stop_loss = rec_result["suggested_stop_loss"]
 
-    st.markdown(f"""
-    <div style="background: linear-gradient(135deg, {badge_bg}18, {badge_bg}35); border-left: 8px solid {badge_bg}; padding: 20px; border-radius: 12px; margin-top: 10px; margin-bottom: 24px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
-            <div>
-                <span style="background-color: {badge_bg}; color: white; padding: 6px 16px; border-radius: 9999px; font-weight: 800; font-size: 1.25rem; letter-spacing: 0.05em;">
-                    {rec_badge}
-                </span>
-                <span style="font-size: 1.1rem; font-weight: 600; margin-left: 14px; color: #1e293b;">
-                    Composite Score: {score:+.1f} / 100
-                </span>
-                <div style="margin-top: 10px; color: #334155; font-size: 0.98rem; max-width: 650px;">
-                    {rec_result['action_desc']}
-                </div>
-            </div>
-            <div style="display: flex; gap: 24px; margin-top: 12px;">
-                <div style="text-align: right;">
-                    <div style="font-size: 0.85rem; color: #64748b; font-weight: 600;">TARGET PRICE</div>
-                    <div style="font-size: 1.4rem; font-weight: 700; color: #0f172a;">{curr_sym}{target_price:,.2f}</div>
-                    <div style="font-size: 0.85rem; font-weight: 600; color: {'#10B981' if upside >= 0 else '#EF4444'};">
-                        {upside:+.1f}% Expected
-                    </div>
-                </div>
-                <div style="text-align: right;">
-                    <div style="font-size: 0.85rem; color: #64748b; font-weight: 600;">SUGGESTED STOP-LOSS</div>
-                    <div style="font-size: 1.4rem; font-weight: 700; color: #0f172a;">{curr_sym}{stop_loss:,.2f}</div>
-                    <div style="font-size: 0.85rem; color: #64748b;">Risk Level: {rec_result['risk_level']}</div>
-                </div>
-            </div>
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
+    guardrail_html = ""
+    if guardrail_note:
+        guardrail_html = (
+            f'<div style="margin-top: 8px; display: inline-block; background-color: #FEF3C7; '
+            f'border: 1px solid #F59E0B; color: #92400E; padding: 4px 10px; border-radius: 6px; '
+            f'font-size: 0.82rem; font-weight: 600;">🛡️ {guardrail_note}</div>'
+        )
+
+    hero_html = (
+        f'<div style="background: linear-gradient(135deg, {badge_bg}18, {badge_bg}35); border-left: 8px solid {badge_bg}; padding: 20px; border-radius: 12px; margin-top: 10px; margin-bottom: 24px;">'
+        f'<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">'
+        f'<div>'
+        f'<span style="background-color: {badge_bg}; color: white; padding: 6px 16px; border-radius: 9999px; font-weight: 800; font-size: 1.25rem; letter-spacing: 0.05em;">{rec_badge}</span>'
+        f'<span style="font-size: 1.1rem; font-weight: 600; margin-left: 14px; color: #1e293b;">Composite Score: {score:+.1f} / 100</span>'
+        f'<div style="margin-top: 10px; color: #334155; font-size: 0.98rem; max-width: 650px;">{rec_result["action_desc"]}</div>'
+        f'{guardrail_html}'
+        f'</div>'
+        f'<div style="display: flex; gap: 22px; margin-top: 12px; flex-wrap: wrap;">'
+        f'<div style="text-align: right;">'
+        f'<div style="font-size: 0.8rem; color: #64748b; font-weight: 600;">TARGET PRICE</div>'
+        f'<div style="font-size: 1.35rem; font-weight: 700; color: #0f172a;">{curr_sym}{target_price:,.2f}</div>'
+        f'<div style="font-size: 0.85rem; font-weight: 600; color: {"#10B981" if upside >= 0 else "#EF4444"};">{upside:+.1f}% Base</div>'
+        f'</div>'
+        f'<div style="text-align: right;">'
+        f'<div style="font-size: 0.8rem; color: #059669; font-weight: 700;">POSITIVE-CASE PROJECTION (12M)</div>'
+        f'<div style="font-size: 1.35rem; font-weight: 800; color: #059669;">{curr_sym}{proj_price:,.2f}</div>'
+        f'<div style="font-size: 0.85rem; font-weight: 700; color: #059669;">{proj_upside:+.1f}% If Catalysts Align</div>'
+        f'</div>'
+        f'<div style="text-align: right;">'
+        f'<div style="font-size: 0.8rem; color: #64748b; font-weight: 600;">SUGGESTED STOP-LOSS</div>'
+        f'<div style="font-size: 1.35rem; font-weight: 700; color: #0f172a;">{curr_sym}{stop_loss:,.2f}</div>'
+        f'<div style="font-size: 0.85rem; color: #64748b;">Risk Level: {rec_result["risk_level"]}</div>'
+        f'</div>'
+        f'</div>'
+        f'</div>'
+        f'</div>'
+    )
+    st.markdown(hero_html, unsafe_allow_html=True)
 
     # ========================================================
     # 🌟 REAL-TIME KEY METRIC CARDS & TECHNICAL INDICATOR STRIPS
@@ -413,7 +423,7 @@ def render_live_metrics_strip(ticker_input: str, period: str, fund_weight: float
     w52_low = info.get("fiftyTwoWeekLow", curr_price)
     pct_from_52w_high = ((curr_price - w52_high) / w52_high * 100) if w52_high else 0.0
 
-    # 2. P/E Ratio & Valuation
+    # 2. P/E Ratio, P/B Ratio & Valuation
     trailing_pe = info.get("trailingPE")
     fwd_pe = info.get("forwardPE")
     pe_str = f"{trailing_pe:.1f}x" if trailing_pe else "N/A"
@@ -422,6 +432,22 @@ def render_live_metrics_strip(ticker_input: str, period: str, fund_weight: float
         pe_status = "🟢 Safe (< 25x)" if trailing_pe < 25 else ("🟡 Moderate (25-35x)" if trailing_pe <= 35 else "🔴 Elevated (> 35x)")
     else:
         pe_status = "Unprofitable / No P/E"
+
+    is_bank = bool(fund_result.get("is_banking", False))
+    pb_val = info.get("priceToBook")
+    book_val = info.get("bookValue")
+    pb_str = f"{float(pb_val):.2f}x" if pb_val else "N/A"
+    bv_note = f"Book: {curr_sym}{float(book_val):,.2f}" if book_val else "Price / Book Value"
+    if pb_val:
+        if is_bank:
+            pb_status = "🟢 Bank Safe (< 2.2x)" if pb_val <= 2.2 else ("🟡 Bank Fair (2.2-3.5x)" if pb_val <= 3.5 else "🔴 Bank High (> 3.5x)")
+            pb_help = f"Banking P/B = Live Price / Book Value ({bv_note}). Conservative bank safe limit is < 2.2x."
+        else:
+            pb_status = "🟢 Safe (< 3.5x)" if pb_val <= 3.5 else ("🟡 Moderate (3.5-10x)" if pb_val <= 10.0 else "🔴 Elevated (> 10x)")
+            pb_help = f"Price-to-Book = Live Price / Book Value ({bv_note}). General safe limit is < 3.5x."
+    else:
+        pb_status = "No P/B Data"
+        pb_help = "Price-to-Book ratio not reported by exchange source."
 
     # 3. Dividend Yield & Rate (dynamically updated against current price)
     has_div = dividends.get("has_dividends", False)
@@ -461,7 +487,7 @@ def render_live_metrics_strip(ticker_input: str, period: str, fund_weight: float
     mcap_str = format_market_cap(info.get("marketCap", 0), curr_code, curr_sym)
 
     st.markdown("### ⚡ Live Market, Valuation & Dividend Indicators")
-    strip1_cols = st.columns(5)
+    strip1_cols = st.columns(6)
     with strip1_cols[0]:
         st.metric(
             label=f"Real-Time Price ({curr_code})",
@@ -485,12 +511,19 @@ def render_live_metrics_strip(ticker_input: str, period: str, fund_weight: float
         )
     with strip1_cols[3]:
         st.metric(
+            label="Price / Book (P/B)",
+            value=pb_str,
+            delta=pb_status,
+            help=pb_help
+        )
+    with strip1_cols[4]:
+        st.metric(
             label="Dividend Yield",
             value=div_yield_str,
             delta=div_rate_str,
             help=f"Annual Dividend: {div_rate_str} | {div_badge}"
         )
-    with strip1_cols[4]:
+    with strip1_cols[5]:
         st.metric(
             label="Market Capitalization",
             value=mcap_str,
@@ -806,6 +839,8 @@ def main():
     score = rec_result["composite_score"]
     target_price = rec_result["target_price"]
     upside = rec_result["upside_percent"]
+    proj_price = rec_result.get("positive_projected_price", target_price)
+    proj_upside = rec_result.get("positive_upside_percent", upside)
     stop_loss = rec_result["suggested_stop_loss"]
 
     # Pre-calculate technical indicator variables for Tab 4 and downstream widgets
@@ -1024,7 +1059,11 @@ def main():
         if core_reasons:
             for r in core_reasons:
                 badge_text = r.get("badge", "")
-                badge_color = "#10B981" if "Safe" in badge_text or "Upward" in badge_text or "Cash" in badge_text or "Quality" in badge_text or "Target" in badge_text else ("#F59E0B" if "Neutral" in badge_text else "#EF4444")
+                badge_color = (
+                    "#10B981"
+                    if any(k in badge_text for k in ("Safe", "Upward", "Cash", "Quality", "Target", "Good", "Confirmation"))
+                    else ("#F59E0B" if any(k in badge_text for k in ("Neutral", "Guardrail", "Mixed")) else "#EF4444")
+                )
                 st.markdown(f"""
                 <div style="background-color: #f8fafc; border-left: 5px solid {badge_color}; padding: 14px 18px; border-radius: 8px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
                     <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
@@ -1079,11 +1118,10 @@ def main():
 
         with c_scen:
             st.markdown("### 📌 Target Price Scenarios")
-            high_target = info.get("targetHighPrice") or (target_price * 1.15)
-            low_target = info.get("targetLowPrice") or (stop_loss * 0.95)
+            high_target = proj_price if proj_price > 0 else (info.get("targetHighPrice") or (target_price * 1.15))
 
             scen_df = pd.DataFrame({
-                "Scenario": ["Bull Case Target", "Base Model Target", "Bear Case / Stop-Loss"],
+                "Scenario": ["Positive-Condition 12M Projection", "Base Model Target", "Bear Case / Stop-Loss"],
                 "Price": [f"{curr_sym}{high_target:,.2f}", f"{curr_sym}{target_price:,.2f}", f"{curr_sym}{stop_loss:,.2f}"],
                 "Implied Return": [
                     f"{((high_target - curr_price) / curr_price * 100):+.1f}%",
@@ -1092,6 +1130,16 @@ def main():
                 ]
             })
             st.table(scen_df)
+
+        pos_drivers = rec_result.get("positive_projection_drivers", [])
+        st.markdown(f"### 📈 Positive-Condition Future Price Drivers ({curr_sym}{proj_price:,.2f} / {proj_upside:+.1f}%)")
+        if pos_drivers:
+            drv_cols = st.columns(min(3, len(pos_drivers)))
+            for idx, d in enumerate(pos_drivers):
+                with drv_cols[idx % len(drv_cols)]:
+                    st.success(f"**{d.get('condition')} (+{d.get('impact_pct', 0):.1f}%)**\n\n{d.get('detail')}")
+        else:
+            st.info("Limited positive growth/news/trend conditions identified right now; projection stays near baseline.")
 
         st.markdown("---")
         report_gen = ReportGenerator(info, rec_result, tech_result, fund_result, sent_result, dividends)
@@ -1407,6 +1455,26 @@ def main():
                 "detecting catalysts (earnings beats, dividend hikes, upgrades, breakthroughs) versus "
                 "risks (downgrades, misses, lawsuits, layoffs, macro headwinds)."
             )
+
+        st.markdown("---")
+        good_news = sent_result.get("good_news", [])
+        bad_news = sent_result.get("bad_news", [])
+        st.markdown(f"### ⚖️ Recent Good vs Bad News Impact — **{sent_result.get('news_verdict', 'Neutral')}**")
+        g_col, b_col = st.columns(2)
+        with g_col:
+            st.markdown(f"#### 🟢 Recent Good News ({len(good_news)})")
+            if good_news:
+                for gn in good_news[:4]:
+                    st.success(f"**[{gn['title']}]({gn['link']})**\n\n{gn['publisher']} • {gn['date']} (Score: {gn['sentiment_score']:+.2f})")
+            else:
+                st.caption("No distinctly bullish headlines in recent coverage.")
+        with b_col:
+            st.markdown(f"#### 🔴 Recent Bad News ({len(bad_news)})")
+            if bad_news:
+                for bn in bad_news[:4]:
+                    st.error(f"**[{bn['title']}]({bn['link']})**\n\n{bn['publisher']} • {bn['date']} (Score: {bn['sentiment_score']:+.2f})")
+            else:
+                st.caption("No distinctly bearish headlines in recent coverage.")
 
         st.markdown("---")
         st.subheader("🗞️ Latest Articles & Polarity Classification")

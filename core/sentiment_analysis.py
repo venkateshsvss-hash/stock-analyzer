@@ -13,10 +13,11 @@ POSITIVE_TERMS = {
     "rally": 1.8, "climb": 1.2, "rise": 1.0, "record": 1.5, "all-time high": 2.5,
     "beat": 2.0, "beats": 2.0, "exceed": 1.5, "exceeded": 1.8, "outperform": 2.0,
     "upgrade": 2.0, "upgraded": 2.0, "buy": 1.5, "strong buy": 2.5, "bullish": 2.0,
-    "growth": 1.3, "profit": 1.4, "profitable": 1.5, "revenue jump": 2.0,
-    "dividend increase": 1.8, "dividend hike": 2.0, "share buyback": 1.8,
-    "partnership": 1.3, "breakthrough": 2.0, "expansion": 1.4, "approval": 1.6,
+    "growth": 1.3, "profit": 1.4, "profitable": 1.5, "revenue jump": 2.0, "profit surge": 2.2, "record revenue": 2.0,
+    "dividend increase": 1.8, "dividend hike": 2.0, "share buyback": 1.8, "buyback": 1.6,
+    "partnership": 1.3, "breakthrough": 2.0, "expansion": 1.4, "approval": 1.6, "order win": 2.0, "contract": 1.5,
     "approved": 1.6, "win": 1.2, "wins": 1.4, "award": 1.3, "milestone": 1.5,
+    "guidance raise": 2.2, "target hike": 1.8, "margin expansion": 1.8,
     "optimistic": 1.4, "promising": 1.4, "rebound": 1.5, "recovery": 1.4,
     "boost": 1.4, "boosts": 1.4, "solid": 1.2, "robust": 1.5, "innovation": 1.3
 }
@@ -30,6 +31,9 @@ NEGATIVE_TERMS = {
     "layoff": -1.5, "layoffs": -1.7, "cut": -1.2, "cuts": -1.4, "warning": -1.6,
     "warns": -1.8, "fraud": -3.0, "scandal": -2.5, "default": -2.8,
     "bankruptcy": -3.0, "debt crisis": -2.5, "fine": -1.5, "penalty": -1.8,
+    "regulatory": -1.4, "tariff": -1.5, "recall": -2.0, "resignation": -1.8, "resign": -1.6,
+    "profit drop": -2.2, "profit fall": -2.0, "margin pressure": -1.8, "weak demand": -1.8,
+    "guidance cut": -2.2, "target cut": -1.8,
     "recession": -2.0, "inflation": -1.2, "headwind": -1.4, "headwinds": -1.5,
     "struggle": -1.5, "struggles": -1.6, "delay": -1.2, "halt": -1.6,
     "weak": -1.4, "weakness": -1.5, "decline": -1.3, "declining": -1.4
@@ -40,7 +44,11 @@ INTENSIFIERS = {
     "strongly": 1.4, "huge": 1.5, "major": 1.3, "extreme": 1.6, "historic": 1.5
 }
 
-NEGATIONS = {"not", "no", "never", "failed", "fails", "failing", "neither", "hardly", "barely"}
+NEGATIONS = {
+    "not", "no", "never", "failed", "fails", "failing", "neither", "hardly", "barely",
+    "haven't", "hasn't", "hadn't", "didn't", "doesn't", "don't", "won't", "can't",
+    "couldn't", "wouldn't", "shouldn't", "isn't", "aren't", "without"
+}
 
 class SentimentAnalyzer:
     """Computes sentiment polarity and aggregate scores from financial news."""
@@ -115,6 +123,14 @@ class SentimentAnalyzer:
                 "fresh_count": 0,
                 "moderate_count": 0,
                 "old_count": 0,
+                "fresh_good_count": 0,
+                "fresh_bad_count": 0,
+                "recent_good_count": 0,
+                "recent_bad_count": 0,
+                "recent_news_score": 0.0,
+                "news_verdict": "Neutral / No Recent News",
+                "good_news": [],
+                "bad_news": [],
                 "total_articles": 0,
                 "analyzed_articles": [],
                 "summary": "No recent news articles found for this ticker."
@@ -256,6 +272,43 @@ class SentimentAnalyzer:
                 f"Market sentiment is currently {overall_label} ({bullish_pct}% Bullish, {neutral_pct}% Neutral, {bearish_pct}% Bearish)."
             )
 
+        # Classify explicit Recent Good vs Bad News (prioritize <= 15 days recent articles)
+        recent_articles = [a for a in analyzed_articles if not a["is_old"]]
+        pool = recent_articles if recent_articles else analyzed_articles
+
+        good_news = sorted(
+            [a for a in pool if a["sentiment_label"] == "Bullish"],
+            key=lambda x: (-x["sentiment_score"], x["days_ago"])
+        )[:6]
+        bad_news = sorted(
+            [a for a in pool if a["sentiment_label"] == "Bearish"],
+            key=lambda x: (x["sentiment_score"], x["days_ago"])
+        )[:6]
+
+        fresh_good_count = sum(1 for a in analyzed_articles if a["is_fresh"] and a["sentiment_label"] == "Bullish")
+        fresh_bad_count = sum(1 for a in analyzed_articles if a["is_fresh"] and a["sentiment_label"] == "Bearish")
+        recent_good_count = sum(1 for a in recent_articles if a["sentiment_label"] == "Bullish")
+        recent_bad_count = sum(1 for a in recent_articles if a["sentiment_label"] == "Bearish")
+
+        recent_w = sum(a["weight"] for a in recent_articles)
+        if recent_w > 0:
+            recent_news_score = round((sum(self._score_text(a["title"]) * a["weight"] for a in recent_articles) / recent_w) * 100.0, 1)
+        else:
+            recent_news_score = round(scaled_score, 1)
+
+        if recent_good_count > recent_bad_count and scaled_score >= 20:
+            news_verdict = "Predominantly Good Recent News"
+        elif recent_good_count > recent_bad_count:
+            news_verdict = "Net Positive Recent News"
+        elif recent_bad_count > recent_good_count and scaled_score <= -20:
+            news_verdict = "Predominantly Bad Recent News"
+        elif recent_bad_count > recent_good_count:
+            news_verdict = "Net Negative Recent News"
+        elif recent_good_count > 0 and recent_bad_count > 0:
+            news_verdict = "Mixed Recent Good & Bad News"
+        else:
+            news_verdict = "Neutral / Limited Recent News"
+
         return {
             "score": round(scaled_score, 1),
             "label": overall_label,
@@ -265,6 +318,14 @@ class SentimentAnalyzer:
             "fresh_count": fresh_count,
             "moderate_count": moderate_count,
             "old_count": old_count,
+            "fresh_good_count": fresh_good_count,
+            "fresh_bad_count": fresh_bad_count,
+            "recent_good_count": recent_good_count,
+            "recent_bad_count": recent_bad_count,
+            "recent_news_score": recent_news_score,
+            "news_verdict": news_verdict,
+            "good_news": good_news,
+            "bad_news": bad_news,
             "total_articles": total,
             "analyzed_articles": analyzed_articles,
             "summary": summary,
